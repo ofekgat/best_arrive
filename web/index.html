@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>איפה להוריד אותך</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1310);--ink:light-dark(#0f1a15,#e9f1ec);--mute:light-dark(#56645d,#9aa9a1);--line:light-dark(#d3dcd7,#2b3832);--soft:light-dark(#f1f6f3,#121c17);--sign:light-dark(#00704a,#0b5638);--car:light-dark(#00804f,#3fd18f);--tr:light-dark(#1d5fd6,#7aa8ff);--acc:light-dark(#e85a08,#ff8a3d);--bad:light-dark(#b42318,#ff8a80)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Assistant,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Rubik,Assistant,Arial,sans-serif;line-height:1.1;letter-spacing:-.01em;margin:0;text-wrap:balance}
+.sign{background:var(--sign);color:#fff;padding:18px max(4vw,16px) 20px}
+.sign h1{font-size:clamp(28px,3.6vw,40px)}
+.sign p{margin:6px 0 0;max-width:70ch;opacity:.93}
+.app{display:grid;grid-template-columns:minmax(330px,450px) minmax(0,1fr);align-items:start}
+.panel{padding:18px max(2.2vw,16px) 48px;display:grid;gap:20px}
+.mapcol{position:sticky;top:0;height:100svh;padding:14px;padding-inline-start:0}
+#map{height:100%;border-radius:16px;border:1px solid var(--line);background:var(--soft)}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:12px}
+legend{font:700 19px Rubik,Arial,sans-serif;padding:0;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+legend i{width:14px;height:14px;border-radius:4px;flex:none}
+.f{display:grid;gap:4px;font-size:14px;color:var(--mute);font-weight:600;position:relative}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+input[type=text],input[type=datetime-local]{font:16px Assistant,Arial,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;height:44px;padding:0 10px;width:100%}
+.place{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.place.set input{border-color:color-mix(in srgb,var(--car) 60%,var(--line))}
+.pick{font:600 14px Assistant,Arial,sans-serif;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:0 10px;min-height:44px;cursor:pointer;white-space:nowrap}
+.pick[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sugg{position:absolute;top:100%;inset-inline:0;z-index:1000;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;margin-top:4px;padding:4px;list-style:none;box-shadow:0 8px 24px rgb(0 0 0 / .12);max-height:300px;overflow:auto}
+.sugg li{padding:8px 10px;border-radius:8px;cursor:pointer;color:var(--ink);font-weight:400;display:grid}
+.sugg li small{color:var(--mute)}
+.sugg li[aria-selected=true],.sugg li:hover{background:var(--soft)}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--car) 50%,transparent);outline-offset:2px}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px}
+input[type=range]{width:100%;accent-color:var(--car);height:44px;margin:0}
+.val{font:700 20px Rubik,Arial,sans-serif;white-space:nowrap;color:var(--car);min-width:4.2em;text-align:left}
+.go{font:700 18px Rubik,Arial,sans-serif;background:var(--acc);color:#fff;border:0;border-radius:12px;min-height:50px;cursor:pointer}
+.go:disabled{opacity:.5;cursor:default}
+.note{font-size:13px;color:var(--mute);margin:0}
+.banner{border-radius:12px;padding:12px 14px;background:color-mix(in srgb,var(--bad) 12%,var(--bg));color:var(--bad);font-weight:600}
+.find{border-top:2px solid var(--ink);padding-top:16px}
+.find h2{font-size:26px}
+.find p{margin:8px 0 0}
+.bars{display:grid;gap:9px;margin-top:14px}
+.bar{display:grid;grid-template-columns:9em minmax(0,1fr) 4.8em;gap:10px;align-items:center;font-size:14px;line-height:1.25}
+.bar b{display:block;height:14px;border-radius:7px;background:var(--line)}
+.bar.best b{background:var(--acc)}.bar.door b{background:var(--car)}
+.bar span:last-child{text-align:left;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.opts{display:grid;gap:10px;margin-top:20px}
+.opt{border:1.5px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px;cursor:pointer;background:var(--bg)}
+.opt[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.oh{display:flex;gap:10px;align-items:center}
+.num{width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font:700 15px Rubik,Arial,sans-serif;flex:none;border:2px solid #fff}
+.oh h3{font-size:18px;flex:1}
+.eta{font:700 20px Rubik,Arial,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:13px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--soft);white-space:nowrap}
+.steps{margin:0;padding:0;list-style:none;display:grid;gap:5px;font-size:15px;line-height:1.4}
+.steps li{display:grid;grid-template-columns:3.2em 12px minmax(0,1fr);gap:8px;align-items:baseline}
+.steps time{font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px}
+.steps i{width:12px;height:5px;border-radius:3px;background:var(--c);transform:translateY(-3px)}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.btn{font:600 15px Assistant,Arial,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;cursor:pointer}
+.btn:hover{border-color:var(--ink)}
+.empty{border:1.5px dashed var(--line);border-radius:14px;padding:16px;display:grid;gap:8px}
+.busy{display:flex;gap:10px;align-items:center;color:var(--mute);font-weight:600}
+.busy::before{content:"";width:18px;height:18px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--acc);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.busy::before{animation:none}}
+details{border-top:1px solid var(--line);padding-top:12px;margin-top:18px}
+summary{cursor:pointer;font:600 16px Rubik,Arial,sans-serif}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}
+th{color:var(--mute);font-weight:600}
+td.nm{white-space:normal}.no{color:var(--mute)}
+.pin{width:18px;height:18px;border-radius:5px;border:3px solid #fff;box-shadow:0 1px 4px rgb(0 0 0 / .35)}
+.leaflet-container{font:inherit}
+@media(max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.mapcol{position:relative;height:52svh;min-height:340px;order:-1;padding:12px 16px 0}.bar{grid-template-columns:7.5em minmax(0,1fr) 4.5em}}
+</style>
+</head>
+<body>
+<header class="sign">
+  <h1>איפה להוריד אותך?</h1>
+  <p>הנהג מגדיר לאן הוא נוסע וכמה עיקוף הוא מוכן לעשות, הטרמפיסט מגדיר לאן הוא צריך להגיע, ואנחנו מוצאים את נקודת ההורדה שמביאה אותו ליעד הכי מוקדם. לפי לוחות הזמנים של משרד התחבורה.</p>
+</header>
+<main class="app">
+  <section class="panel">
+    <div id="health"></div>
+    <form id="frm" autocomplete="off">
+      <fieldset>
+        <legend><i style="background:var(--car)"></i>הנהג</legend>
+        <div class="f">יוצא מ<div class="place" data-k="a"><input type="text" id="a" placeholder="כתובת, עיר או תחנה" role="combobox" aria-expanded="false" aria-autocomplete="list"><button type="button" class="pick" data-k="a" aria-pressed="false">במפה</button></div></div>
+        <div class="f">נוסע אל<div class="place" data-k="b"><input type="text" id="b" placeholder="כתובת, עיר או תחנה" role="combobox" aria-expanded="false" aria-autocomplete="list"><button type="button" class="pick" data-k="b" aria-pressed="false">במפה</button></div></div>
+        <label class="f">עיקוף מקסימלי
+          <span class="rng"><input type="range" id="max" min="0" max="30" step="1" value="10"><output class="val" id="maxv"></output></span>
+        </label>
+        <label class="f">יציאה<input type="datetime-local" id="dep"></label>
+      </fieldset>
+      <fieldset style="margin-top:20px">
+        <legend><i style="background:var(--tr)"></i>הטרמפיסט</legend>
+        <div class="f">צריך להגיע אל<div class="place" data-k="d"><input type="text" id="d" placeholder="כתובת, עיר או תחנה" role="combobox" aria-expanded="false" aria-autocomplete="list"><button type="button" class="pick" data-k="d" aria-pressed="false">במפה</button></div></div>
+        <label class="f">מרווח ביטחון אחרי ההורדה, למקרה שהנהג מאחר
+          <span class="rng"><input type="range" id="buf" min="0" max="10" step="1" value="3"><output class="val" id="bufv" style="color:var(--tr)"></output></span>
+        </label>
+      </fieldset>
+      <button class="go" id="go" style="margin-top:20px;width:100%" disabled>חשב נקודת הורדה</button>
+    </form>
+    <div id="out"><p class="note">בחרו שלוש נקודות: מאיפה הנהג יוצא, לאן הוא נוסע, ולאן הטרמפיסט צריך להגיע. אפשר להקליד או ללחוץ "במפה".</p></div>
+    <p class="note">זמני הנסיעה ברכב מחושבים ב-OSRM לפי מפת OpenStreetMap, ומוכפלים בהערכה גסה של עומס לפי שעה ויום. התחבורה הציבורית מחושבת ב-OpenTripPlanner לפי לוחות הזמנים של משרד התחבורה, בלי עדכונים בזמן אמת.</p>
+  </section>
+  <div class="mapcol"><div id="map" role="region" aria-label="מפה"></div></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const MODE={BUS:'אוטובוס',RAIL:'רכבת',TRAM:'רכבת קלה',SUBWAY:'מטרו',FERRY:'מעבורת',CABLE_CAR:'רכבל',GONDOLA:'רכבל',COACH:'אוטובוס',WALK:'הליכה'};
+const KEY='drop-point-app-v1';
+const P={a:null,b:null,d:null};
+let res=null,sel=0,picking=null,busy=false;
+
+const r0=m=>Math.round(m);
+const fmt=m=>{m=r0(m);return m<60?m+' דק׳':Math.floor(m/60)+':'+String(m%60).padStart(2,'0')+' שע׳'};
+const hhmm=iso=>{const d=new Date(iso);return d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Jerusalem'})};
+const plus=(iso,min)=>new Date(new Date(iso).getTime()+min*60000).toISOString();
+const short=s=>String(s||'').split(',')[0];
+const place=n=>n==='Destination'?'היעד':n==='Origin'?'נקודת ההורדה':n;
+
+/* ---------- map ---------- */
+const map=L.map('map',{zoomControl:true}).setView([32.08,34.85],9);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; תורמי <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+const layer=L.layerGroup().addTo(map);
+const pinIcon=(c,txt)=>L.divIcon({className:'',iconSize:[18,18],iconAnchor:[9,9],html:`<div class="pin" style="background:${c}" title="${esc(txt)}"></div>`});
+const numIcon=(n,on)=>L.divIcon({className:'',iconSize:[30,30],iconAnchor:[15,15],html:`<div class="num" style="${on?'transform:scale(1.15)':''}">${n}</div>`});
+
+function drawMap(fit){
+  layer.clearLayers();
+  const car=css('--car')||'#00804f',tr=css('--tr')||'#1d5fd6',mute=css('--mute')||'#666';
+  const pts=[];
+  if(res){
+    L.polyline(res.driver.route,{color:car,weight:3,opacity:.5,dashArray:'6 8'}).addTo(layer);
+    const o=res.options[sel];
+    if(o){
+      if(o.route)L.polyline(o.route,{color:car,weight:6,opacity:.95}).addTo(layer),pts.push(...o.route);
+      (o.itinerary?.legs||[]).forEach(l=>{
+        if(!l.geometry.length)return;
+        const st=l.mode==='WALK'?{color:mute,weight:4,dashArray:'2 7'}:l.mode==='BUS'||l.mode==='COACH'?{color:tr,weight:5,dashArray:'1 10',lineCap:'round'}:{color:tr,weight:6};
+        L.polyline(l.geometry,st).addTo(layer).bindTooltip(l.mode==='WALK'?'הליכה':`${MODE[l.mode]||l.mode} ${l.route}`);
+        pts.push(...l.geometry);
+      });
+    }
+    res.options.forEach((q,i)=>{if(q.door)return;L.marker([q.lat,q.lon],{icon:numIcon(i+1,i===sel),zIndexOffset:1000+(i===sel?100:0)}).addTo(layer).bindTooltip(q.name).on('click',()=>pick(i))});
+    pts.push(...res.driver.route);
+  }
+  [['a',car,'יציאה'],['b',car,'יעד הנהג'],['d',tr,'יעד הטרמפיסט']].forEach(([k,c,t])=>{if(P[k]){L.marker([P[k].lat,P[k].lon],{icon:pinIcon(c,t),zIndexOffset:900}).addTo(layer).bindTooltip(`${t}: ${short(P[k].label)}`);pts.push([P[k].lat,P[k].lon])}});
+  if(fit&&pts.length)map.fitBounds(L.latLngBounds(pts),{padding:[40,40],maxZoom:14});
+}
+map.on('click',e=>{
+  if(!picking)return;
+  const k=picking;setPlace(k,{lat:+e.latlng.lat.toFixed(6),lon:+e.latlng.lng.toFixed(6),label:`נקודה על המפה (${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)})`});
+  setPicking(null);
+});
+function setPicking(k){picking=k;document.querySelectorAll('.pick').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===k)));$('map').style.cursor=k?'crosshair':''}
+
+/* ---------- places & autocomplete ---------- */
+function setPlace(k,p){P[k]=p;$(k).value=p?p.label:'';$(k).closest('.place').classList.toggle('set',!!p);save();check();drawMap(!res)}
+function check(){$('go').disabled=busy||!(P.a&&P.b&&P.d)}
+let timer=null,ctl=null;
+document.querySelectorAll('.place input').forEach(inp=>{
+  const k=inp.id;let list=null,items=[],act=-1;
+  const close=()=>{list?.remove();list=null;inp.setAttribute('aria-expanded','false');act=-1};
+  const show=()=>{
+    close();if(!items.length)return;
+    list=document.createElement('ul');list.className='sugg';list.setAttribute('role','listbox');
+    list.innerHTML=items.map((it,i)=>`<li role="option" data-i="${i}" aria-selected="${i===act}">${esc(short(it.label))}<small>${esc(it.kind)} · ${esc(it.label.split(',').slice(1,3).join(','))}</small></li>`).join('');
+    list.addEventListener('mousedown',e=>{const li=e.target.closest('li');if(li){e.preventDefault();choose(+li.dataset.i)}});
+    inp.closest('.f').appendChild(list);inp.setAttribute('aria-expanded','true');
+  };
+  const choose=i=>{const it=items[i];if(it)setPlace(k,{lat:it.lat,lon:it.lon,label:it.label});close()};
+  inp.addEventListener('input',()=>{
+    P[k]=null;inp.closest('.place').classList.remove('set');check();
+    clearTimeout(timer);const q=inp.value.trim();if(q.length<2){items=[];close();return}
+    timer=setTimeout(async()=>{
+      ctl?.abort();ctl=new AbortController();
+      try{const r=await fetch('/api/geocode?q='+encodeURIComponent(q),{signal:ctl.signal});items=r.ok?await r.json():[];act=-1;show()}catch(e){}
+    },350);
+  });
+  inp.addEventListener('keydown',e=>{
+    if(!list)return;
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();act=(act+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;show()}
+    else if(e.key==='Enter'){e.preventDefault();choose(act<0?0:act)}
+    else if(e.key==='Escape')close();
+  });
+  inp.addEventListener('blur',()=>setTimeout(close,150));
+});
+document.querySelectorAll('.pick').forEach(b=>b.addEventListener('click',()=>setPicking(picking===b.dataset.k?null:b.dataset.k)));
+
+/* ---------- form state ---------- */
+const nowLocal=()=>{const d=new Date(Date.now()+5*60000);d.setMinutes(Math.ceil(d.getMinutes()/5)*5,0,0);const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`};
+function save(){try{localStorage.setItem(KEY,JSON.stringify({P,max:$('max').value,buf:$('buf').value}))}catch(e){}}
+function labels(){$('maxv').textContent=$('max').value+' דק׳';$('bufv').textContent=$('buf').value+' דק׳'}
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){['a','b','d'].forEach(k=>{if(s.P?.[k])setPlace(k,s.P[k])});if(s.max)$('max').value=s.max;if(s.buf)$('buf').value=s.buf}}catch(e){}
+$('dep').value=nowLocal();labels();check();
+$('max').addEventListener('input',()=>{labels();save()});
+$('buf').addEventListener('input',()=>{labels();save()});
+['max','buf','dep'].forEach(id=>$(id).addEventListener('change',()=>{if(res&&!$('go').disabled)run()}));
+$('frm').addEventListener('submit',e=>{e.preventDefault();run()});
+
+/* ---------- planning ---------- */
+async function run(){
+  if(!(P.a&&P.b&&P.d))return;
+  busy=true;check();
+  $('out').innerHTML='<div class="busy">בודק תחנות לאורך המסלול ולוחות זמנים…</div>';
+  try{
+    const r=await fetch('/api/plan',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({driver_from:P.a,driver_to:P.b,passenger_to:P.d,max_detour_min:+$('max').value,buffer_min:+$('buf').value,depart:$('dep').value||null})});
+    const body=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(typeof body.detail==='string'?body.detail:'החישוב נכשל. בדקו את הנקודות ונסו שוב.');
+    res=body;sel=0;render();drawMap(true);
+  }catch(e){res=null;$('out').innerHTML=`<div class="banner">${esc(e.message||'החישוב נכשל')}</div>`;drawMap(false)}
+  finally{busy=false;check()}
+}
+
+function steps(o){
+  const it=o.itinerary,dropAt=plus(res.depart,o.to_drop_min);
+  const out=[`<li style="--c:var(--car)"><time>${hhmm(res.depart)}</time><i></i><span>ברכב עם הנהג עד ${esc(short(o.name))} · ${fmt(o.to_drop_min)}</span></li>`];
+  if(!it)return out.join('');
+  let t=dropAt;
+  it.legs.forEach(l=>{
+    const wait=(new Date(l.start)-new Date(t))/60000;
+    if(l.mode!=='WALK'&&wait>=1)out.push(`<li style="--c:var(--line)"><time>${hhmm(t)}</time><i></i><span>המתנה ${fmt(wait)}${wait>15?' (כולל מרווח הביטחון)':''}</span></li>`);
+    if(l.mode==='WALK'){if(l.minutes>=1)out.push(`<li style="--c:var(--mute)"><time>${hhmm(l.start)}</time><i></i><span>הליכה ${fmt(l.minutes)} (${Math.round(l.distance_m/10)*10} מ׳) אל ${esc(place(l.to))}</span></li>`)}
+    else out.push(`<li style="--c:var(--tr)"><time>${hhmm(l.start)}</time><i></i><span><b>${esc(MODE[l.mode]||l.mode)} ${esc(l.route)}</b>${l.headsign?' לכיוון '+esc(l.headsign):''}, מ${esc(place(l.from))} עד ${esc(place(l.to))} · ${fmt(l.minutes)}</span></li>`);
+    t=l.end;
+  });
+  out.push(`<li style="--c:var(--acc)"><time>${hhmm(it.end)}</time><i></i><b>הגעה ליעד</b></li>`);
+  return out.join('');
+}
+function msg(o){
+  const dropAt=hhmm(plus(res.depart,o.to_drop_min));
+  if(o.door)return `אני מסיע אותך עד היעד, נגיע בערך ב-${dropAt}.`;
+  const tl=(o.itinerary?.legs||[]).filter(l=>l.mode!=='WALK').map(l=>`${MODE[l.mode]||l.mode} ${l.route} ב-${hhmm(l.start)} מ${place(l.from)}`).join(', ואז ');
+  return `אני מוריד אותך ב${short(o.name)} בערך ב-${dropAt}.${tl?' משם '+tl+'.':''} אמור להגיע בסביבות ${hhmm(o.itinerary.end)}.`;
+}
+function card(o,i){
+  const arrive=o.door?plus(res.depart,o.total_min):o.itinerary.end;
+  const g=`https://www.google.com/maps/dir/?api=1&origin=${o.lat},${o.lon}&destination=${P.d.lat},${P.d.lon}&travelmode=transit`;
+  return `<div class="opt" tabindex="0" data-i="${i}" aria-pressed="${i===sel}">
+    <div class="oh"><span class="num">${i+1}</span><h3>${o.door?'עד הדלת':'ב'+esc(short(o.name))}</h3><span class="eta">${hhmm(arrive)}</span></div>
+    <div class="tags"><span class="tag">עיקוף לנהג ${r0(o.detour_min)} דק׳</span><span class="tag">סה״כ ${fmt(o.total_min)}</span>${o.rail?'<span class="tag">תחנת רכבת</span>':''}</div>
+    <ul class="steps">${steps(o)}</ul>
+    <div class="acts"><a class="btn" target="_blank" rel="noopener" href="https://waze.com/ul?ll=${o.lat},${o.lon}&navigate=yes">Waze לנקודה</a>${o.door?'':`<a class="btn" target="_blank" rel="noopener" href="${g}">מסלול לטרמפיסט</a>`}<button type="button" class="btn cp" data-i="${i}">העתק הודעה</button></div>
+  </div>`;
+}
+function render(){
+  const o=res.options,b=o[0];
+  if(!b){
+    const near=res.checked.filter(c=>!c.door).sort((x,y)=>x.detour_min-y.detour_min)[0];
+    $('out').innerHTML=`<div class="empty"><b>לא נמצאה נקודת הורדה בטווח של ${$('max').value} דק׳ עיקוף.</b>${near?`<span>הקרובה ביותר, ${esc(short(near.name))}, דורשת עיקוף של ${Math.ceil(near.detour_min)} דק׳.</span>`:'<span>אין תחנות לאורך המסלול.</span>'}${res.transit_only?`<span>בלי טרמפ: הגעה ב-${hhmm(res.transit_only.end)}.</span>`:''}</div>`;
+    return;
+  }
+  const only=res.transit_only?(new Date(res.transit_only.end)-new Date(res.depart))/60000:null;
+  const saved=only==null?null:r0(only-b.total_min);
+  const arrive=b.door?plus(res.depart,b.total_min):b.itinerary.end;
+  const head=b.door?'כדאי להסיע עד הדלת':`להוריד ב${esc(short(b.name))}`;
+  const line=`הגעה ב-${hhmm(arrive)}. `+(only==null?'בלי הטרמפ אין חיבור בתחבורה ציבורית בשעה הזאת. ':saved>0?`זה ${saved} דק׳ מוקדם יותר מאשר לצאת ישר בתחבורה ציבורית. `:saved<0?`שימו לב: לצאת ישר בתחבורה ציבורית מהיר יותר ב-${-saved} דק׳. `:'')+`לנהג זה מוסיף ${r0(b.detour_min)} דק׳.`;
+  const rows=[];
+  if(only!=null)rows.push(['רק תחבורה ציבורית',only,'']);
+  rows.push([b.door?'טרמפ עד הדלת':'טרמפ עד '+short(b.name),b.total_min,'best']);
+  if(res.door&&!b.door)rows.push([`עד הדלת (+${r0(res.door.detour_min)} דק׳ לנהג${res.door.feasible?'':', חורג'})`,res.door.total_min,'door']);
+  const mx=Math.max(...rows.map(r=>r[1]));
+  const chk=res.checked.filter(c=>!c.door);
+  const st={ok:'נבדקה',pruned:'לא יכולה לנצח',no_transit:'אין חיבור',over_detour:'חורגת'};
+  $('out').innerHTML=`<div class="find"><h2>${head}</h2><p>${line}</p>
+    <div class="bars">${rows.map(r=>`<div class="bar ${r[2]}"><span>${esc(r[0])}</span><b style="width:${Math.max(4,r[1]/mx*100)}%"></b><span>${fmt(r[1])}</span></div>`).join('')}</div></div>
+    <div class="opts">${o.map(card).join('')}</div>
+    <details><summary>${chk.length} תחנות נבדקו · ${res.stats.transit_queries} חיפושי תחבורה ציבורית · ${(res.stats.total_ms/1000).toFixed(1)} שנ׳</summary>
+    <p class="note">מקדם עומס לשעה הזאת: ×${res.traffic_factor}. תחנה מסומנת "לא יכולה לנצח" כשגם בתרחיש האופטימי ביותר היא לא מגיעה לפני 3 האפשרויות שכבר נמצאו.</p>
+    <div class="scroll"><table><thead><tr><th>תחנה</th><th>עיקוף</th><th>הגעה</th><th>מצב</th></tr></thead><tbody>${chk.map(c=>`<tr><td class="nm">${esc(short(c.name))}</td><td>${r0(c.detour_min)} דק׳</td><td>${c.total_min!=null?hhmm(plus(res.depart,c.total_min)):'–'}</td><td class="${c.status==='ok'?'':'no'}">${st[c.status]||c.status}</td></tr>`).join('')}</tbody></table></div></details>`;
+}
+function pick(i){if(!res?.options[i])return;sel=i;document.querySelectorAll('.opt').forEach(c=>c.setAttribute('aria-pressed',String(+c.dataset.i===sel)));drawMap(false)}
+$('out').addEventListener('click',e=>{
+  const cp=e.target.closest('.cp');
+  if(cp){const t=msg(res.options[+cp.dataset.i]);const done=x=>{cp.textContent=x;setTimeout(()=>cp.textContent='העתק הודעה',1800)};
+    navigator.clipboard?.writeText(t).then(()=>done('הועתק'),()=>done('ההעתקה נחסמה'))??done('ההעתקה נחסמה');return}
+  if(e.target.closest('a'))return;
+  const c=e.target.closest('.opt');if(c)pick(+c.dataset.i);
+});
+$('out').addEventListener('keydown',e=>{const c=e.target.closest('.opt');if(c&&e.target===c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(+c.dataset.i)}});
+
+/* ---------- health ---------- */
+fetch('/api/health').then(r=>r.json()).then(h=>{
+  const miss=[!h.osrm&&'ניווט הרכב (OSRM)',!h.otp&&'תחבורה ציבורית (OpenTripPlanner)'].filter(Boolean);
+  if(miss.length)$('health').innerHTML=`<div class="banner">השירותים הבאים לא זמינים כרגע: ${miss.join(', ')}. החיפוש לא יעבוד עד שיעלו.</div>`;
+}).catch(()=>{});
+drawMap(true);
+}
+</script>
+</body>
+</html>

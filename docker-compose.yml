@@ -1,0 +1,41 @@
+# Run scripts/prepare-data.sh once first: it downloads the map and the GTFS
+# feed and builds the OSRM files and the OpenTripPlanner graph into ./data.
+services:
+  osrm:
+    image: ghcr.io/project-osrm/osrm-backend:v5.27.1
+    command: osrm-routed --algorithm mld --max-table-size 500 /data/israel.osrm
+    volumes:
+      - ./data/osrm:/data:ro
+    ports:
+      - "5000:5000"
+    restart: unless-stopped
+
+  otp:
+    image: opentripplanner/opentripplanner:2.6.0
+    command: --load --serve
+    environment:
+      JAVA_OPTS: "-Xmx6g"
+    volumes:
+      - ./data/otp:/var/opentripplanner
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    environment:
+      OSRM_URL: http://osrm:5000
+      OTP_URL: http://otp:8080
+      GTFS_PATH: /data/israel-gtfs.zip
+      CACHE_DIR: /data/cache
+      WEB_DIR: /srv/web
+    volumes:
+      - ./data:/data
+    ports:
+      - "8000:8000"
+    depends_on:
+      - osrm
+      - otp
+    restart: unless-stopped

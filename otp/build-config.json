@@ -1,0 +1,10 @@
+{
+  "transitServiceStart": "-P1D",
+  "transitServiceEnd": "P45D",
+  "transitFeeds": [
+    { "type": "gtfs", "source": "israel-gtfs.zip", "feedId": "IL" }
+  ],
+  "osm": [
+    { "source": "israel-and-palestine-latest.osm.pbf" }
+  ]
+}
