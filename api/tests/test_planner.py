@@ -52,10 +52,11 @@ class FakeTransit:
         self.calls.append(origin)
         ride = self.fast.get(origin, haversine_km(origin, dest) / self.kmh * 60)
         board = depart + timedelta(minutes=self.wait)
-        name = "shared" if origin in self.same else f"stop {origin}"
-        start = datetime(2026, 12, 13, 8, 30, tzinfo=TZ) if origin in self.same else board
-        leg = Leg("BUS", start, board + timedelta(minutes=ride), name, "dest", route="1")
-        return Itinerary(depart, board + timedelta(minutes=ride), [leg])
+        end = board + timedelta(minutes=ride)
+        if origin in self.same:  # neighbouring stops of one bus: same arrival
+            end = datetime(2026, 12, 12, 13, 0, tzinfo=TZ)
+        leg = Leg("BUS", board, end, f"stop {origin}", "dest", route="1")
+        return Itinerary(depart, end, [leg])
 
 
 def make(stops, transit, extra=None, **kw):

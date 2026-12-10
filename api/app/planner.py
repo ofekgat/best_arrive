@@ -103,13 +103,14 @@ def corridor_km(max_detour_min: float) -> float:
 
 
 def _signature(c: Candidate) -> tuple:
-    """Two drop-offs whose passenger boards the same vehicle at the same stop
-    are the same option for them; keep only the better one."""
+    """Two drop-offs after which the passenger rides the same chain of lines
+    and gets off the last one at the same stop and time are one option for
+    them (typically neighbouring stops of the same bus); keep the better one."""
     legs = c.itinerary.transit_legs if c.itinerary else []
     if not legs:
         return ("direct", id(c))
-    l = legs[0]
-    return (l.route, l.from_name, l.start)
+    last = legs[-1]
+    return (tuple(l.route for l in legs), last.to_name, last.end)
 
 
 class Planner:
