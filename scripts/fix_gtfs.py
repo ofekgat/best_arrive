@@ -1,0 +1,42 @@
+"""Repair known defects in the Israeli GTFS feed before OpenTripPlanner reads it.
+
+    python scripts/fix_gtfs.py IN.zip OUT.zip
+
+- agency.txt: some agencies have an empty agency_url, a required field, which
+  makes the OTP build fail. They get a generic Israeli government URL.
+Every other file is copied unchanged.
+"""
+import csv
+import io
+import sys
+import zipfile
+
+FALLBACK_URL = "https://www.gov.il"
+
+
+def fix_agency(raw: bytes) -> tuple[bytes, int]:
+    rows = list(csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))))
+    fixed = 0
+    for r in rows:
+        if not (r.get("agency_url") or "").strip():
+            r["agency_url"] = FALLBACK_URL
+            fixed += 1
+    out = io.StringIO()
+    w = csv.DictWriter(out, fieldnames=list(rows[0].keys()), lineterminator="\n")
+    w.writeheader()
+    w.writerows(rows)
+    return out.getvalue().encode("utf-8"), fixed
+
+
+def main(src: str, dst: str) -> None:
+    with zipfile.ZipFile(src) as zin, zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as zout:
+        for info in zin.infolist():
+            data = zin.read(info.filename)
+            if info.filename == "agency.txt":
+                data, n = fix_agency(data)
+                print(f"agency.txt: filled {n} empty agency_url")
+            zout.writestr(info.filename, data)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1], sys.argv[2])

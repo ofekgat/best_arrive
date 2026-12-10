@@ -2,6 +2,7 @@
 # Download the map and the timetable and build the routing data.
 #   ./scripts/prepare-data.sh            first run, or to rebuild
 #   REFRESH_GTFS=1 ./scripts/prepare-data.sh   also fetch a fresh GTFS feed
+#   SKIP_OSRM=1 ./scripts/prepare-data.sh      rebuild only the transit graph
 # Needs Docker, ~6 GB free RAM for the OpenTripPlanner build, and ~5 GB disk.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -26,17 +27,19 @@ if [ ! -s "$GTFS" ] || [ "${REFRESH_GTFS:-0}" = "1" ]; then
   curl -fL --retry 3 -o "$GTFS.part" "$GTFS_URL" && mv "$GTFS.part" "$GTFS"
 fi
 
+if [ "${SKIP_OSRM:-0}" != "1" ]; then
 echo "Building OSRM car routing data..."
 cp "$PBF" data/osrm/israel.osm.pbf
 docker run --rm -v "$PWD/data/osrm:/data" "$OSRM_IMAGE" osrm-extract -p /opt/car.lua /data/israel.osm.pbf
 docker run --rm -v "$PWD/data/osrm:/data" "$OSRM_IMAGE" osrm-partition /data/israel.osrm
 docker run --rm -v "$PWD/data/osrm:/data" "$OSRM_IMAGE" osrm-customize /data/israel.osrm
 rm data/osrm/israel.osm.pbf
+fi
 
 echo "Building OpenTripPlanner graph..."
 cp otp/*.json data/otp/
 cp "$PBF" data/otp/
-cp "$GTFS" data/otp/israel-gtfs.zip
+python3 scripts/fix_gtfs.py "$GTFS" data/otp/israel-gtfs.zip
 docker run --rm -e JAVA_OPTS="-Xmx8g" -v "$PWD/data/otp:/var/opentripplanner" "$OTP_IMAGE" --build --save
 
 echo "Done. Start everything with: docker compose up -d"
