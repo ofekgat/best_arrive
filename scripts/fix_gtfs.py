@@ -4,6 +4,9 @@
 
 - agency.txt: some agencies have an empty agency_url, a required field, which
   makes the OTP build fail. They get a generic Israeli government URL.
+- translations.txt: uses the old Google "trans_id" layout rather than the
+  standard one (table_name, field_name...), which OTP rejects. It only holds
+  Arabic and English names, so it is left out.
 Every other file is copied unchanged.
 """
 import csv
@@ -12,6 +15,7 @@ import sys
 import zipfile
 
 FALLBACK_URL = "https://www.gov.il"
+DROP = {"translations.txt"}
 
 
 def fix_agency(raw: bytes) -> tuple[bytes, int]:
@@ -31,6 +35,9 @@ def fix_agency(raw: bytes) -> tuple[bytes, int]:
 def main(src: str, dst: str) -> None:
     with zipfile.ZipFile(src) as zin, zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as zout:
         for info in zin.infolist():
+            if info.filename in DROP:
+                print(f"{info.filename}: left out")
+                continue
             data = zin.read(info.filename)
             if info.filename == "agency.txt":
                 data, n = fix_agency(data)
