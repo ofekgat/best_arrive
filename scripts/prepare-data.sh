@@ -3,7 +3,8 @@
 #   ./scripts/prepare-data.sh            first run, or to rebuild
 #   REFRESH_GTFS=1 ./scripts/prepare-data.sh   also fetch a fresh GTFS feed
 #   SKIP_OSRM=1 ./scripts/prepare-data.sh      rebuild only the transit graph
-# Needs Docker, ~6 GB free RAM for the OpenTripPlanner build, and ~5 GB disk.
+# Needs Docker, ~13 GB free RAM for the OpenTripPlanner build (set OTP_BUILD_HEAP
+# to change the Java heap, default -Xmx12g), and ~5 GB disk.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -40,6 +41,6 @@ echo "Building OpenTripPlanner graph..."
 cp otp/*.json data/otp/
 cp "$PBF" data/otp/
 python3 scripts/fix_gtfs.py "$GTFS" data/otp/israel-gtfs.zip
-docker run --rm -e JAVA_OPTS="-Xmx8g" -v "$PWD/data/otp:/var/opentripplanner" "$OTP_IMAGE" --build --save
+docker run --rm -e JAVA_OPTS="${OTP_BUILD_HEAP:--Xmx12g}" -v "$PWD/data/otp:/var/opentripplanner" "$OTP_IMAGE" --build --save
 
 echo "Done. Start everything with: docker compose up -d"

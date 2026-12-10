@@ -26,7 +26,7 @@ min arrival(c)  כש-  detour(c) ≤ העיקוף המקסימלי
 
 ## הרצה
 
-צריך Docker, לפחות 8GB זיכרון RAM (בניית הגרף של OpenTripPlanner צורכת כ-6GB), וכ-5GB מקום פנוי בדיסק.
+צריך Docker, לפחות 16GB זיכרון RAM (בניית הגרף של OpenTripPlanner צורכת כ-12GB, וההרצה עצמה כ-6GB), וכ-5GB מקום פנוי בדיסק.
 
 ```bash
 ./scripts/prepare-data.sh
